@@ -98,6 +98,7 @@ input[type=text]::placeholder{color:#7981ab}
 .divider{height:1px;background:rgba(255,255,255,.07);margin:18px 0}
 .kicker{font-size:14px;color:#d8ddff}
 .game-banner{height:auto;aspect-ratio:2/1}.game-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}.game-banner:has(.game-art) .banner-mini,.game-banner:has(.game-art) .banner-title,.game-banner:has(.game-art) .banner-symbol{visibility:hidden}.game-banner:has(.game-art:not([src])) .banner-symbol{visibility:visible}
+.imp-options{display:grid;gap:12px}.imp-field{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}.imp-field select{max-width:60%;min-height:44px;background:#0f1325;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:8px;font:inherit}.imp-play{text-align:center;padding:24px 18px}.imp-play button{margin-top:12px}.imp-big{font-size:clamp(25px,7vw,44px);font-weight:900;overflow-wrap:anywhere;margin:20px 0}.imp-word{font-size:clamp(30px,8vw,48px);font-weight:900;color:var(--accent);overflow-wrap:anywhere;margin:12px 0}.imp-bad{color:#ff8da1}.imp-good{color:#79efb2}.imp-play .player{text-align:left}
 </style>
 </head>
 <body>
@@ -107,7 +108,7 @@ input[type=text]::placeholder{color:#7981ab}
 <nav class="bottom-nav" id="nav" aria-label="Main"></nav>
 <script>
 const GAMES=[
-  {title:'Impostor',tagline:'Trust no one',emoji:'🕵️',players:[3,20],duration:'10–20 min',category:'Social Deduction',palette:['#3f275f','#0f1e45'],art:'Hidden role',description:'One player is the Impostor and does not know the secret word. Everyone gives clues, then debates and votes.',how:['A secret word is shown to all regular players.','The Impostor sees only the role, not the word.','Players take turns giving one clue each.','Discuss, accuse and vote.','If discovered, the Impostor may still try to guess the word.']},
+  {title:'Impostor',tagline:'Trust no one',emoji:'🕵️',players:[3,20],duration:'10–20 min',category:'Social Deduction',palette:['#3f275f','#0f1e45'],art:'Hidden role',description:'One or more impostors do not know the secret word. Everyone gives clues, then debates and votes.',how:['A secret word is shown to all regular players.','Impostors see their role and optionally the category, never the word.','Players give clues in a randomized order with guaranteed initial civilian clues.','Discuss, accuse and vote.','If the group identifies an impostor, an optional final guess can save the impostor team.']},
   {title:'Taboo',tagline:'Forbidden words',emoji:'💬',players:[4,20],duration:'15–25 min',category:'Word Guessing',palette:['#5b294c','#281534'],art:'Describe it without saying it',description:'Describe the main word without using the forbidden words on the card. Great for teams and fast rounds.',how:['Split into teams.','One player describes the target word.','Forbidden words cannot be used.','Correct answers score points before time runs out.','Switch describer and continue with the next team.']},
   {title:'Bluff Trivia',tagline:'Make it believable',emoji:'🧠',players:[3,20],duration:'15–30 min',category:'Bluffing',palette:['#1b5a51','#102632'],art:'Fake answers welcome',description:'Everyone writes a believable fake answer to a strange question. Then you try to spot the real one.',how:['Read the trivia question.','Each player secretly writes a fake answer.','The app mixes the real answer with the fake ones.','Everyone votes for the answer they think is correct.','Score for fooling others and for finding the truth.']},
   {title:'5 Second Challenge',tagline:'Think fast',emoji:'⏱️',players:[2,20],duration:'5–15 min',category:'Speed Game',palette:['#6d3e1b','#2c1320'],art:'Beat the countdown',description:'Say three valid answers before the countdown ends. Fast, silly and chaotic.',how:['A prompt appears on screen.','The active player has only a few seconds.','They must name the requested number of items.','The group judges whether the answers count.','Continue to the next player immediately.']},
@@ -198,6 +199,50 @@ function renderDetail(){
     `<div class="panel"><div class="row between wrap"><h2 style="margin:0">How to play</h2>${badge(`${g.how.length} steps`)}</div><ol class="steps" style="margin-top:14px">${g.how.map((step,i)=>`<li><div class="step-no">${i+1}</div><div>${esc(step)}</div></li>`).join('')}</ol></div>`+
     `<div class="panel"><div class="row between wrap"><div><h2 style="margin:0">Ready to set it up?</h2><p class="note">Choose which challengers are in this round.</p></div><button class="primary" data-setup="1">Set up ${esc(g.title)}</button></div></div>`;
 }
+
+const WORDS={
+ Animals:{easy:'Dog|Cat|Elephant|Lion|Penguin|Rabbit|Horse|Dolphin|Giraffe|Bear',medium:'Octopus|Flamingo|Chameleon|Raccoon|Otter|Hedgehog|Crocodile|Koala',hard:'Axolotl|Pangolin|Narwhal|Capybara|Platypus|Meerkat'},
+ Food:{easy:'Pizza|Burger|Chocolate|Pasta|Ice cream|Banana|Cheese|Popcorn|Apple|Bread',medium:'Risotto|Falafel|Sushi|Lasagna|Guacamole|Croissant|Pancake|Tiramisu',hard:'Kimchi|Gnocchi|Saffron|Ceviche|Miso|Polenta'},
+ Places:{easy:'Beach|Airport|School|Hospital|Cinema|Zoo|Library|Supermarket|Gym|Hotel',medium:'Aquarium|Lighthouse|Museum|Stadium|Amusement park|Train station|Bakery|Observatory',hard:'Planetarium|Monastery|Embassy|Arboretum|Quarry|Catacombs'},
+ Objects:{easy:'Phone|Chair|Mirror|Umbrella|Clock|Spoon|Pillow|Key|Shoes|Backpack',medium:'Compass|Tripod|Microscope|Stapler|Binoculars|Thermos|Projector|Hammock',hard:'Metronome|Barometer|Abacus|Periscope|Sextant|Gyroscope'},
+ Activities:{easy:'Swimming|Dancing|Cooking|Running|Shopping|Sleeping|Singing|Fishing|Camping|Reading',medium:'Gardening|Karaoke|Archery|Bowling|Snorkeling|Skateboarding|Photography|Pottery',hard:'Orienteering|Fencing|Calligraphy|Geocaching|Falconry|Glassblowing'},
+ Fantasy:{easy:'Dragon|Wizard|Ghost|Vampire|Mermaid|Fairy|Pirate|Knight|Unicorn|Zombie',medium:'Phoenix|Werewolf|Goblin|Golem|Griffin|Centaur|Cyclops|Sorcerer',hard:'Basilisk|Chimera|Kraken|Banshee|Manticore|Kelpie'}
+};
+const defaults={count:1,min:2,hint:true,difficulty:'medium',category:'Random',rounds:1,voting:'secret',guess:true,distribution:'random'};
+let opts={...defaults};try{opts={...defaults,...JSON.parse(localStorage.getItem('party-impostor-options')||'{}')}}catch{}
+let imp=null, playedWords=new Set();
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function optSelect(k,title,values){return '<label class="imp-field"><span>'+title+'</span><select data-opt="'+k+'">'+values.map(([v,t])=>'<option value="'+esc(v)+'" '+(String(opts[k])===String(v)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
+function optToggle(k,title){return '<label class="row between imp-field"><strong>'+title+'</strong><input type="checkbox" class="check" data-opt="'+k+'" '+(opts[k]?'checked':'')+'></label>'}
+function rangeOptions(a,b){return Array.from({length:b-a+1},(_,i)=>[a+i,String(a+i)])}
+function impOptions(){return '<div class="panel"><h2 style="margin-top:0">Impostor settings</h2><div class="imp-options">'+optSelect('count','Impostors',rangeOptions(1,5))+optSelect('min','Guaranteed initial civilian clues',rangeOptions(0,5))+optSelect('category','Category',['Random',...Object.keys(WORDS)].map(x=>[x,x]))+optSelect('difficulty','Difficulty',['easy','medium','hard'].map(x=>[x,x[0].toUpperCase()+x.slice(1)]))+optSelect('rounds','Clue rounds',rangeOptions(1,3))+optSelect('voting','Voting',[['secret','Secret — pass the phone'],['verbal','Verbal — record group votes']])+optSelect('distribution','Role distribution',[['random','Pure random'],['balanced','Balanced across rounds']])+optToggle('hint','Show category to impostors')+optToggle('guess','Allow final word guess')+'</div><p class="note">With the default two clues, the first two speakers are always civilians. All later positions are randomized.</p><p id="imp-validation" class="note" role="status"></p></div>'}
+function impError(){const n=selected.size,k=Number(opts.count),m=Number(opts.min);if(n<3||n>20)return 'Choose 3–20 challengers.';if(k<1||k>5||k>=n-k)return 'Impostors must be fewer than civilians.';if(m>n-k)return 'Not enough civilians for '+m+' guaranteed clues.';return ''}
+function updateImpValidation(){const el=document.querySelector('#imp-validation'),b=document.querySelector('#start');if(el)el.textContent=impError();if(b)b.disabled=!!impError()}
+function recordOpts(){try{localStorage.setItem('party-impostor-options',JSON.stringify(opts))}catch{}}
+function pickWord(){let pool=[];for(const c of Object.keys(WORDS)){if(opts.category!=='Random'&&opts.category!==c)continue;for(const w of WORDS[c][opts.difficulty].split('|'))pool.push({category:c,word:w})}let available=pool.filter(x=>!playedWords.has(x.word));if(!available.length)available=pool;const x=shuffle(available)[0];playedWords.add(x.word);return x}
+function assignRoles(ids){let order=shuffle(ids);if(opts.distribution==='balanced'){const counts={};for(const p of ids)counts[p]=0;for(const g of active()?.games||[]){if(g.name==='Impostor'&&g.result)for(const p of g.result.impostors||[])if(p in counts)counts[p]++}order.sort((a,b)=>counts[a]-counts[b])}return order.slice(0,Number(opts.count))}
+function beginImpostor(){if(impError())return;recordOpts();const ids=[...selected];let s=active();if(!s)s=startSession();s.lastPlayers=ids;s.players=[...new Set([...s.players,...ids])];const roles=assignRoles(ids),word=pickWord();const civ=shuffle(ids.filter(p=>!roles.includes(p))),first=civ.slice(0,Number(opts.min));const order=[...first,...shuffle(ids.filter(p=>!first.includes(p)))];imp={ids,roles,word,order,settings:{...opts},phase:'pass',at:0,clue:0,lap:1,votes:{},guessAt:0,guesses:[],saved:false,session:s.id};save();go('impostor')}
+function impButton(action,label,cls='primary full'){return '<button class="'+cls+'" data-imp="'+action+'">'+esc(label)+'</button>'}
+function impHead(label,title,desc){return heading(label,title,desc)}
+function impCard(content){return '<div class="panel imp-play">'+content+'</div>'}
+function impName(p){return esc(name(p))}
+function voteChoices(voter){return imp.ids.filter(p=>p!==voter).map(p=>'<button class="ghost full" data-vote="'+esc(p)+'">'+impName(p)+'</button>').join('')}
+function votingResult(){const tally=Object.fromEntries(imp.ids.map(p=>[p,0]));for(const p of Object.values(imp.votes))if(p in tally)tally[p]++;const max=Math.max(...Object.values(tally));const leaders=imp.ids.filter(p=>tally[p]===max);imp.tally=tally;imp.leaders=leaders;imp.caught=leaders.length===1&&imp.roles.includes(leaders[0]);imp.phase=imp.caught&&imp.settings.guess?'guess-pass':'result';render()}
+function finishImp(){if(imp.saved)return;const s=db.sessions.find(x=>x.id===imp.session);if(!s)return;const win=imp.caught&&!imp.guesses.some(g=>g.correct)?'Civilians':'Impostors';const points=Object.fromEntries(imp.ids.map(p=>[p,(win==='Impostors')===imp.roles.includes(p)?1:0]));s.games.push({name:'Impostor',players:imp.ids,at:new Date().toISOString(),result:{winner:win,impostors:imp.roles,word:imp.word.word,category:imp.word.category,votes:imp.tally,points}});imp.saved=true;save()}
+function renderImpostor(){if(!imp){go('setup');return}const p=imp.ids[imp.at],speaker=imp.order[imp.clue];let body='';switch(imp.phase){
+case 'pass':body=impHead('SECRET ROLE · '+(imp.at+1)+'/'+imp.ids.length,'Pass the phone','Only the named challenger should look at the screen.')+impCard('<div class="imp-big">'+impName(p)+'</div>'+impButton('reveal','Reveal my role'));break;
+case 'reveal':{const bad=imp.roles.includes(p);body=impHead('PRIVATE · '+(imp.at+1)+'/'+imp.ids.length,impName(p),'Do not show anyone else.')+impCard('<div class="imp-big '+(bad?'imp-bad':'imp-good')+'">'+(bad?'IMPOSTOR':'CIVILIAN')+'</div>'+(bad?(imp.settings.hint?'<p>Category: '+esc(imp.word.category)+'</p>':'<p>Listen carefully. Blend in.</p>'):'<p>Secret word</p><div class="imp-word">'+esc(imp.word.word)+'</div><p class="note">'+esc(imp.word.category)+'</p>')+impButton('hide','Hide & pass'));break}
+case 'clues':body=impHead('CLUE ROUND '+imp.lap+'/'+imp.settings.rounds,'Give your clue','Say one clue aloud. Do not say the secret word.')+impCard('<p>Speaker '+(imp.clue+1)+' of '+imp.order.length+'</p><div class="imp-big">'+impName(speaker)+'</div>'+impButton('clue-next','Next speaker'))+'<div class="panel"><strong>Speaking order</strong>'+imp.order.map((x,i)=>'<div class="player">'+(i+1)+'. '+impName(x)+(i===imp.clue?' · Speaking now':'')+'</div>').join('')+'</div>';break;
+case 'discussion':body=impHead('DISCUSSION','Who is the Impostor?','Discuss the clues together, then vote for one suspect.')+impCard(impButton('vote-start','Start voting'));break;
+case 'vote-pass':body=impHead('SECRET VOTE · '+(imp.at+1)+'/'+imp.ids.length,'Pass the phone','Only the named voter should see the choices.')+impCard('<div class="imp-big">'+impName(p)+'</div>'+impButton('vote-show','Cast my vote'));break;
+case 'vote':body=impHead('VOTING · '+(imp.at+1)+'/'+imp.ids.length,impName(p),imp.settings.voting==='secret'?'Choose your suspect privately.':'Record this player’s spoken vote.')+impCard('<div class="imp-options">'+voteChoices(p)+'</div>');break;
+case 'guess-pass':body=impHead('FINAL CHANCE','Impostor caught!','The accused impostor has one chance to guess the word.')+impCard('<div class="imp-big imp-bad">'+impName(imp.leaders[0])+'</div>'+impButton('guess-show','Enter final guess'));break;
+case 'guess':body=impHead('FINAL GUESS',impName(imp.leaders[0]),'Enter the secret word. No hints from the others.')+impCard('<form id="imp-guess"><input name="guess" type="text" maxlength="80" autocomplete="off" autocapitalize="off" required placeholder="Your guess"><button type="submit" class="primary full" style="margin-top:12px">Submit guess</button></form>'+impButton('skip-guess','Give up','ghost full'));break;
+case 'result':{finishImp();const won=imp.caught&&!imp.guesses.some(x=>x.correct);body=impHead('ROUND COMPLETE',won?'Civilians win!':'Impostors win!',imp.leaders.length>1?'The vote was tied.':imp.caught?(won?'The impostor was caught.':'The impostor guessed the word!'):'The impostors escaped detection.')+impCard('<p>Secret word</p><div class="imp-word">'+esc(imp.word.word)+'</div><p>Impostor'+(imp.roles.length>1?'s':'')+': '+imp.roles.map(impName).join(', ')+'</p>'+(imp.guesses.length?'<p>Final guess: '+esc(imp.guesses[0].word)+'</p>':'')+'<h2>Votes & points</h2>'+imp.ids.map(x=>'<div class="player row between"><span>'+impName(x)+'</span><span>'+imp.tally[x]+' votes · '+(((won&&!imp.roles.includes(x))||(!won&&imp.roles.includes(x)))?'+1':'0')+' pts</span></div>').join('')+impButton('again','Play another round')+impButton('setup','Change settings / players','ghost full')+impButton('done','Return to games','ghost full'));break}
+}app.innerHTML=body+(imp.phase!=='result'?'<button class="ghost full" style="margin-top:12px" data-imp="abort">Leave round</button>':'')}
+function handleImp(action){if(!imp)return;switch(action){case 'reveal':if(imp.phase==='pass')imp.phase='reveal';break;case 'hide':if(imp.phase!=='reveal')return;imp.at++;if(imp.at>=imp.ids.length){imp.at=0;imp.phase='clues'}else imp.phase='pass';break;case 'clue-next':if(imp.phase!=='clues')return;imp.clue++;if(imp.clue>=imp.order.length){imp.clue=0;imp.lap++;if(imp.lap>imp.settings.rounds)imp.phase='discussion';else{const civilians=shuffle(imp.ids.filter(p=>!imp.roles.includes(p)));const first=civilians.slice(0,Number(imp.settings.min));imp.order=[...first,...shuffle(imp.ids.filter(p=>!first.includes(p)))]}}break;case 'vote-start':imp.at=0;imp.phase=imp.settings.voting==='secret'?'vote-pass':'vote';break;case 'vote-show':if(imp.phase==='vote-pass')imp.phase='vote';break;case 'guess-show':imp.phase='guess';break;case 'skip-guess':imp.phase='result';break;case 'again':selected=new Set(imp.ids);beginImpostor();return;case 'setup':imp=null;go('setup');return;case 'done':imp=null;go('games');return;case 'abort':if(!confirm('Leave this round? Unfinished results will not be saved.'))return;imp=null;go('games');return;}render();window.scrollTo(0,0)}
+function handleVote(target){if(!imp||imp.phase!=='vote'||!imp.ids.includes(target)||target===imp.ids[imp.at])return;imp.votes[imp.ids[imp.at]]=target;imp.at++;if(imp.at===imp.ids.length)votingResult();else{imp.phase=imp.settings.voting==='secret'?'vote-pass':'vote';render()}window.scrollTo(0,0)}
+
 function renderSetup(){
   const g=currentGame();
   if(!g){go('games');return}
@@ -212,8 +257,10 @@ function renderSetup(){
       `${addForm()}`+
     `</div>`+
     `<div class="panel tight info-box"><div class="row between wrap"><div><strong>Player requirement</strong><p class="note">This game works best with ${g.players[0]}–${g.players[1]} players.</p></div>${badge(`${g.players[0]} min`)}</div></div>`+
-    `<button id="start" class="primary full" ${selected.size<g.players[0]||selected.size>g.players[1]?'disabled':''}>${s?`Add ${g.title} to Session ${s.number}`:'Start new session with '+g.title}</button>`+
-    `<p class="note">Gameplay logic is still not implemented. This build focuses on setup flow, saved challengers and session structure.</p>`;
+    (g.title==='Impostor'?impOptions():'')+
+    `<button id="start" class="primary full" ${selected.size<g.players[0]||selected.size>g.players[1]?'disabled':''}>${g.title==='Impostor'?'Start Impostor':s?`Add ${g.title} to Session ${s.number}`:'Start new session with '+g.title}</button>`+
+    `<p class="note">${g.title==='Impostor'?'Pass the phone privately for each role reveal.':'Gameplay is coming in a later build.'}</p>`;
+  if(g.title==='Impostor')updateImpValidation();
 }
 function renderPlayers(){
   app.innerHTML=
@@ -226,14 +273,14 @@ function renderSessions(){
   const previous=db.sessions.filter(x=>x.id!==db.active).slice().reverse();
   app.innerHTML=
     heading('PARTY HISTORY','Sessions','Up to 100 sessions per cycle.')+
-    (s?`<div class="panel"><div class="row between wrap"><div><strong>Session ${s.number} · Active</strong><p class="note">${esc(date(s.started))}</p></div>${badge(`${s.players.length} players`)}</div><div class="badge-row">${s.players.map(id=>badge(esc(name(id)))).join('')}</div><h2>Games in this session</h2>${s.games.length?s.games.map(g=>`<div class="info-box" style="margin-top:10px"><strong>${esc(g.name)}</strong><p class="note">${g.players.map(id=>esc(name(id))).join(', ')} · ${date(g.at)} · Setup saved</p></div>`).join(''):'<p class="empty">No game setups saved yet.</p>'}<button id="end" class="primary full" style="margin-top:16px">End session</button></div>`:'')+
+    (s?`<div class="panel"><div class="row between wrap"><div><strong>Session ${s.number} · Active</strong><p class="note">${esc(date(s.started))}</p></div>${badge(`${s.players.length} players`)}</div><div class="badge-row">${s.players.map(id=>badge(esc(name(id)))).join('')}</div><h2>Games in this session</h2>${s.games.length?s.games.map(g=>`<div class="info-box" style="margin-top:10px"><strong>${esc(g.name)}</strong><p class="note">${g.players.map(id=>esc(name(id))).join(', ')} · ${date(g.at)} · ${g.result?esc(g.result.winner)+' win':'Setup saved'}</p></div>`).join(''):'<p class="empty">No game setups saved yet.</p>'}<button id="end" class="primary full" style="margin-top:16px">End session</button></div>`:'')+
     `<h2>Previous sessions</h2>`+
     (previous.length?previous.map(s=>`<div class="panel"><div class="row between wrap"><strong>Session ${s.number}</strong>${badge(`${s.games.length} games`)}</div><p class="note">${esc(date(s.started))} · ${s.players.length} players</p><p>${s.games.map(g=>esc(g.name)).join(' · ')||'No games recorded'}</p></div>`).join(''):'<p class="empty">No completed sessions yet.</p>')+
     `<p class="note">${db.sessions.length}/100 sessions stored. When you start a new session after Session 100, session history resets to Session 1. Saved challengers stay intact.</p>`;
 }
 function renderSettings(){
   app.innerHTML=
-    heading('APP INFO','Settings','Artwork collection · v0.3.1')+
+    heading('APP INFO','Settings','Impostor Engine · v0.4')+
     `<div class="info-list">`+
       `<div class="info-box"><strong>Current focus</strong><p class="note">This build improves navigation, larger game cards and per-game instructions. Artwork support is enabled; missing images use the original banners.</p></div>`+
       `<div class="info-box"><strong>Local storage</strong><p class="note">No account, no export and no cloud sync. Data stays on this browser or installed web app. Clearing website data may remove it.</p></div>`+
@@ -243,7 +290,9 @@ function renderSettings(){
     `</div>`;
 }
 function render(){
+  nav.style.display=page==='impostor'?'none':'';
   renderNav();
+  if(page==='impostor'){renderImpostor();return}
   if(page==='games')renderGames();
   else if(page==='detail')renderDetail();
   else if(page==='setup')renderSetup();
@@ -257,6 +306,7 @@ function updateSetupCount(){
   if(c)c.textContent=selected.size+' selected';
   const b=document.querySelector('#start');
   if(b&&g)b.disabled=selected.size<g.players[0]||selected.size>g.players[1];
+  if(g?.title==='Impostor')updateImpValidation();
 }
 function prepareSetup(){
   const s=active();
@@ -279,6 +329,8 @@ function addPlayer(rawName){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
+  if(b.dataset.imp){handleImp(b.dataset.imp);return}
+  if(b.dataset.vote){handleVote(b.dataset.vote);return}
   if(b.dataset.go){
     if(b.dataset.go==='detail'&&gameIndex==null){go('games');return}
     go(b.dataset.go);return;
@@ -296,6 +348,7 @@ document.addEventListener('click',e=>{
   }
   if(b.id==='start'){
     const g=currentGame();
+    if(g?.title==='Impostor'){beginImpostor();return}
     if(!g||selected.size<g.players[0]||selected.size>g.players[1])return;
     let s=active();
     if(!s)s=startSession();
@@ -318,10 +371,12 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('change',e=>{
   const i=e.target;
+  if(i.dataset.opt){const k=i.dataset.opt;opts[k]=i.type==='checkbox'?i.checked:['count','min','rounds'].includes(k)?Number(i.value):i.value;recordOpts();updateImpValidation();return}
   if(i.dataset.pick){i.checked?selected.add(i.dataset.pick):selected.delete(i.dataset.pick);updateSetupCount()}
 });
 
 document.addEventListener('submit',e=>{
+  if(e.target.id==='imp-guess'){e.preventDefault();if(imp?.phase!=='guess')return;const w=String(new FormData(e.target).get('guess')||'').trim();if(!w)return;imp.guesses.push({word:w,correct:w.toLowerCase()===imp.word.word.toLowerCase()});imp.phase='result';render();return}
   if(e.target.id!=='add')return;
   e.preventDefault();
   const value=new FormData(e.target).get('name')||'';
