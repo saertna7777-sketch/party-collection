@@ -97,6 +97,7 @@ input[type=text]::placeholder{color:#7981ab}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#f0f2ff;color:#14182b;padding:12px 16px;border-radius:14px;font-weight:800;box-shadow:var(--shadow);z-index:50;max-width:calc(100vw - 32px)}
 .divider{height:1px;background:rgba(255,255,255,.07);margin:18px 0}
 .kicker{font-size:14px;color:#d8ddff}
+.game-banner{height:auto;aspect-ratio:2/1}.game-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}.game-banner:has(.game-art) .banner-mini,.game-banner:has(.game-art) .banner-title,.game-banner:has(.game-art) .banner-symbol{visibility:hidden}.game-banner:has(.game-art:not([src])) .banner-symbol{visibility:visible}
 </style>
 </head>
 <body>
@@ -152,7 +153,9 @@ function badge(text){return `<span class="pill">${text}</span>`}
 function heading(kicker,title,desc){return `<div class="hero-intro"><div class="eyebrow">${kicker}</div><h1>${title}</h1><p class="muted">${desc}</p></div>`}
 function gameBanner(g,large=false){
   const style=`--g1:${g.palette[0]};--g2:${g.palette[1]}`;
-  return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div></div>`
+  const slug=g.title.toLowerCase().replace(/ /g,'-');
+  const ready=['impostor','taboo','bluff-trivia','5-second-challenge','most-likely-to','charades'].includes(slug);
+  return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div>${ready?`<img class="game-art" src="./artwork/${slug}.webp" alt="" onerror="this.remove()" decoding="async">`:''}</div>`
 }
 function addForm(){
   return `<form id="add" class="row wrap" style="margin-top:12px"><input class="grow" type="text" name="name" maxlength="40" placeholder="Add a new challenger" aria-label="Add a new challenger" required><button class="primary" type="submit">Add</button></form>`
@@ -178,7 +181,7 @@ function renderGames(){
     `<div class="panel row between"><div class="row grow"><div class="avatar">🎉</div><div class="grow"><strong>${s?`Session ${s.number} in progress`:'Ready for a new party?'}</strong><p class="note">${s?`${s.players.length} challengers · ${s.games.length} game setups saved`:'Pick a game and explore how it works before you start.'}</p></div></div>${s?'<button class="ghost" data-go="sessions">View</button>':''}</div>`+
     `<h2>Choose your game ${badge('10 games')}</h2><div class="game-grid">`+
     GAMES.map((g,i)=>`<button class="game-card" data-game="${i}">${gameBanner(g)}<div class="game-card-inner"><h3>${esc(g.title)}</h3><p>${esc(g.tagline)}</p><div class="meta">${badge(`${g.players[0]}–${g.players[1]} players`)}${badge(g.duration)}${badge(g.category)}</div></div></button>`).join('')+
-    `</div><p class="note" style="margin-top:16px">These banners are layout placeholders for now. We can replace them later with final AI-generated artwork for each game.</p>`;
+    `</div><p class="note" style="margin-top:16px"></p>`;
 }
 function renderDetail(){
   const g=currentGame();
@@ -230,9 +233,9 @@ function renderSessions(){
 }
 function renderSettings(){
   app.innerHTML=
-    heading('APP INFO','Settings','UI Prototype · v0.2')+
+    heading('APP INFO','Settings','Artwork preview · v0.3')+
     `<div class="info-list">`+
-      `<div class="info-box"><strong>Current focus</strong><p class="note">This build improves navigation, larger game cards and per-game instructions. Final generated artwork has not been added yet.</p></div>`+
+      `<div class="info-box"><strong>Current focus</strong><p class="note">This build improves navigation, larger game cards and per-game instructions. Artwork support is enabled; missing images use the original banners.</p></div>`+
       `<div class="info-box"><strong>Local storage</strong><p class="note">No account, no export and no cloud sync. Data stays on this browser or installed web app. Clearing website data may remove it.</p></div>`+
       `<div class="info-box"><strong>Install on iPhone</strong><p class="note">Open the HTTPS link in Safari, tap Share, then Add to Home Screen. Offline should work after the app caches its files.</p></div>`+
       `<div class="info-box"><strong>Session policy</strong><p class="note">After Session 100 is completed, the next new session resets the session history. Saved challengers remain in the local database.</p></div>`+
