@@ -1,8 +1,332 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10111b"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><title>Party Collection</title><style>
-:root{color-scheme:dark;--bg:#10111b;--panel:#1b1d2b;--line:#303244;--muted:#a9aabd;--accent:#b9a2ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#faf9ff;font:16px/1.45 system-ui,-apple-system,sans-serif}main{max-width:680px;margin:auto;padding: max(24px,env(safe-area-inset-top)) 20px 110px}h1{font-size:36px;letter-spacing:-1.6px;line-height:1.05;margin:8px 0}h2{font-size:20px;margin:26px 0 12px}p{margin:6px 0}small,.muted{color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;margin:14px 0}.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.grow{flex:1;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.game{text-align:left;min-height:137px;padding:15px;border:1px solid #ffffff15;background:var(--tile);border-radius:19px;color:white;display:flex;flex-direction:column;align-items:flex-start;gap:5px}.game .emoji{font-size:28px;margin-bottom:8px}.game strong{font-size:16px}.game small{color:#e1dbeb;font-size:12px}button,input{font:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:10px 14px;background:#353448;color:white;font-weight:650}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.primary{background:var(--accent);color:#171124}button.ghost{background:transparent;border:1px solid var(--line)}button:disabled{opacity:.42;cursor:default}.full{width:100%}input[type=text]{min-width:0;width:100%;padding:12px;background:#11121d;border:1px solid var(--line);border-radius:12px;color:white;font-size:16px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#40345d;color:#e4d8ff;font-weight:800;flex:none}.player{padding:10px 0;border-bottom:1px solid var(--line)}.player:last-child{border:0}.check{width:22px;height:22px;accent-color:var(--accent);flex:none}.nav{position:fixed;bottom:0;left:0;right:0;background:#171824f5;border-top:1px solid var(--line);padding:8px 12px max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4px;backdrop-filter:blur(16px)}.nav button{background:none;color:var(--muted);font-size:12px;min-width:70px;max-width:150px;flex:1;display:grid;gap:2px;place-items:center}.nav button span{font-size:20px}.nav button.active{color:var(--accent);background:#29243c}.pill{font-size:11px;border:1px solid #ffffff25;border-radius:99px;padding:3px 8px;color:#ddd5f3;white-space:nowrap}.note{font-size:13px;color:var(--muted)}.danger{color:#ffb1b8}.empty{padding:18px 0;color:var(--muted)}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#e2d7ff;color:#211733;padding:10px 18px;border-radius:12px;z-index:5;max-width:90%;font-weight:650}.stack{display:grid;gap:10px} @media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.98)}}
-</style></head><body><main id="app"></main><nav class="nav" id="nav" aria-label="Main navigation"></nav><script>
-const G=[['Impostor','Trust no one','🕵️','#392957',3,20],['Taboo','Forbidden words','💬','#512b43',4,20],['Bluff Trivia','Make it believable','🧠','#22483f',3,20],['5 Second Challenge','Think fast','⏱','#573725',2,20],['Most Likely To','Expose your friends','👥','#263e5c',3,20],['Charades','Act it out','🎭','#514322',4,20],['Categories',"Don't get stuck",'⚡','#364b29',2,20],['Would You Rather','Choose wisely','🔀','#4b2b55',2,20],['Wavelength','Think alike','🎯','#21484d',2,20],['Hot Seat','How well do you know me?','🔥','#512d31',3,20]];
-const KEY='party-collection-v1'; const fresh=()=>({players:[],sessions:[],active:null,next:1});let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{db=fresh()}let page='games',selected=new Set(),game=null,noticeTimer; const app=document.querySelector('#app');const nav=document.querySelector('#nav');const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);const active=()=>db.sessions.find(s=>s.id===db.active);const name=i=>db.players.find(p=>p.id===i)?.name||'Unknown player';const date=d=>new Date(d).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Storage unavailable. Changes may not survive closing the app.');return false}}function toast(t){document.querySelector('.toast')?.remove();const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.textContent=t;document.body.append(el);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.remove(),3000)}function go(p){page=p;render();window.scrollTo(0,0)}function header(k,t,d){return `<div class="eyebrow">${k}</div><h1>${t}</h1><p class="muted">${d}</p>`}function addForm(){return `<form id="add" class="row"><input type="text" name="name" maxlength="40" placeholder="New challenger name" aria-label="New challenger name" required><button class="primary" type="submit">Add</button></form>`}function people(ids,selectable=false){return ids.length?ids.map(i=>`<div class="player row">${selectable?`<input type="checkbox" class="check" data-pick="${esc(i)}" aria-label="Select ${esc(name(i))}" ${selected.has(i)?'checked':''}>`:''}<div class="avatar">${esc(Array.from(name(i))[0]?.toUpperCase()||'?')}</div><div class="grow">${esc(name(i))}</div>${page==='players'?`<button class="ghost" data-rename="${esc(i)}">Rename</button>`:''}</div>`).join(''):'<p class="empty">No challengers yet. Add your first player.</p>'}function render(){const s=active();nav.innerHTML=[['games','🎮','Games'],['players','👥','Players'],['sessions','🗓','Sessions'],['settings','⚙','Settings']].map(([p,i,t])=>`<button data-go="${p}" class="${page===p||(p==='games'&&page==='setup')?'active':''}"><span>${i}</span>${t}</button>`).join('');if(page==='games'){app.innerHTML=header('THE PARTY STARTS HERE','Party Collection','Good company. Questionable decisions.')+`<div class="panel row"><div class="avatar">🎉</div><div class="grow"><strong>${s?'Session '+s.number:'Ready for a new party?'}</strong><p class="note">${s?`${s.players.length} challengers · ${s.games.length} game selections`:'Pick a game and select your challengers'}</p></div>${s?'<button data-go="sessions" class="ghost">View</button>':''}</div><h2>Choose your game <span class="pill">10 games</span></h2><div class="grid">${G.map((g,i)=>`<button class="game" style="--tile:${g[3]}" data-game="${i}"><span class="emoji">${g[2]}</span><strong>${g[0]}</strong><small>${g[1]}</small><small>${g[4]}–${g[5]} players</small></button>`).join('')}</div><p class="note" style="margin-top:16px">Foundation preview · Game rules and gameplay coming in later builds.</p>`}else if(page==='players'){app.innerHTML=header('THE CREW','Challengers','Your saved player library.')+`<div class="panel">${addForm()}${people(db.players.map(p=>p.id))}</div><p class="note">Players remain saved when session history resets.</p>`}else if(page==='setup'){const g=G[game];app.innerHTML=`<button class="ghost" data-go="games">← Games</button><div style="margin-top:20px">${header('GAME SETUP',g[2]+' '+g[0],g[4]+'–'+g[5]+' players · '+g[1])}</div><div class="panel"><div class="row between"><strong>Who's playing?</strong><span id="count" class="pill">${selected.size} selected</span></div><div class="row" style="margin:12px 0"><button class="ghost" id="all">Select all</button><button class="ghost" id="none">Clear</button></div>${people(db.players.map(p=>p.id),true)}<div style="margin-top:16px">${addForm()}</div></div><button id="start" class="primary full" ${selected.size<g[4]||selected.size>g[5]?'disabled':''}>${s?'Continue session '+s.number:'Start new session'}</button><p class="note">This preview records your game selection and participants. Actual gameplay is not implemented yet.</p>`}else if(page==='sessions'){app.innerHTML=header('PARTY HISTORY','Sessions','Up to 100 sessions per cycle.')+`${s?`<div class="panel"><div class="row between"><strong>Session ${s.number} · Active</strong><span class="pill">${s.players.length} players</span></div><p class="note">${esc(date(s.started))}</p><div style="margin-top:12px">${s.players.map(i=>`<span class="pill" style="display:inline-block;margin:3px">${esc(name(i))}</span>`).join('')}</div><h2>Game selections</h2>${s.games.map(g=>`<div class="player"><strong>${esc(g.name)}</strong><p class="note">${g.players.map(i=>esc(name(i))).join(', ')} · Setup only</p></div>`).join('')||'<p class="note">No games selected.</p>'}<button id="end" class="primary full" style="margin-top:15px">End session</button></div>`:''}<h2>Previous sessions</h2>${db.sessions.filter(x=>x.id!==db.active).slice().reverse().map(x=>`<div class="panel"><strong>Session ${x.number}</strong><p class="note">${esc(date(x.started))} · ${x.players.length} players · ${x.games.length} selections</p><p>${x.games.map(g=>esc(g.name)).join(' · ')}</p></div>`).join('')||'<p class="empty">No completed sessions yet.</p>'}<p class="note">${db.sessions.length}/100 sessions stored. When a new session starts after Session 100 has ended, history resets to Session 1. Your player library stays intact.</p>`}else{app.innerHTML=header('APP INFO','Settings','Foundation · v0.1')+`<div class="panel stack"><strong>Local storage</strong><p class="note">No account, server or export. Data stays in this browser or installed web app. Clearing website data may remove it.</p><strong>Install on iPhone</strong><p class="note">Open the hosted HTTPS app in Safari, tap Share, then Add to Home Screen. Offline works after the app has cached its files.</p><strong>Session reset</strong><p class="note">Automatic after 100 completed sessions when starting the next one. Saved players are not reset.</p><strong>Language</strong><p class="note">English interface for this prototype. Greek localization is planned.</p></div>`} }
-function updateCount(){const c=document.querySelector('#count');if(c)c.textContent=selected.size+' selected';const b=document.querySelector('#start');if(b)b.disabled=selected.size<G[game][4]||selected.size>G[game][5]}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){go(b.dataset.go);return}if(b.dataset.game!==undefined){game=Number(b.dataset.game);selected=new Set(active()?.lastPlayers||active()?.players||db.players.map(p=>p.id));go('setup');return}if(b.id==='all'){selected=new Set(db.players.map(p=>p.id));render()}if(b.id==='none'){selected.clear();render()}if(b.dataset.rename){const p=db.players.find(p=>p.id===b.dataset.rename);const n=prompt('Rename challenger',p.name)?.trim();if(n&&n.length<=40&&!db.players.some(q=>q.id!==p.id&&q.name.toLowerCase()===n.toLowerCase())){p.name=n;save();render()}else if(n)toast('Choose a unique name, up to 40 characters.')}if(b.id==='start'){const g=G[game];if(selected.size<g[4]||selected.size>g[5])return;let s=active();if(!s){if(db.next>100){db.sessions=[];db.next=1} s={id:id(),number:db.next++,started:new Date().toISOString(),players:[],games:[]};db.sessions.push(s);db.active=s.id}s.lastPlayers=[...selected];s.players=[...new Set([...s.players,...selected])];s.games.push({name:g[0],players:[...selected],at:new Date().toISOString()});save();go('sessions');toast('Game setup saved — gameplay not built yet.')}if(b.id==='end'&&active()&&confirm('End this party session?')){active().ended=new Date().toISOString();db.active=null;save();render();toast('Session ended.')}});document.addEventListener('change',e=>{const i=e.target;if(i.dataset.pick){i.checked?selected.add(i.dataset.pick):selected.delete(i.dataset.pick);updateCount()}});document.addEventListener('submit',e=>{if(e.target.id!=='add')return;e.preventDefault();const n=new FormData(e.target).get('name').trim();if(!n||n.length>40)return;if(db.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){toast('That challenger already exists.');return}const p={id:id(),name:n};db.players.push(p);if(page==='setup')selected.add(p.id);save();render();toast('Challenger added.')});render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Party Collection</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0d1020;
+  --panel:#171b31;
+  --panel-2:#1f2440;
+  --line:#2d3458;
+  --muted:#acb2d4;
+  --text:#f8f9ff;
+  --accent:#b59cff;
+  --success:#79efb2;
+  --danger:#ff8da1;
+  --shadow:0 16px 50px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at top,#171b35 0%,#0d1020 56%);color:var(--text);font:16px/1.45 system-ui,-apple-system,sans-serif}
+button,input{font:inherit}
+button{border:0;background:none;color:inherit}
+main{max-width:760px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 18px 118px}
+h1{font-size:36px;letter-spacing:-1.4px;line-height:1.04;margin:6px 0 8px}
+h2{font-size:21px;letter-spacing:-.4px;margin:28px 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+p{margin:6px 0}
+a{color:inherit}
+small,.muted,.note{color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800;text-transform:uppercase}
+.hero-intro{margin-bottom:18px}
+.panel{background:rgba(23,27,49,.86);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.panel.tight{padding:14px}
+.row{display:flex;align-items:center;gap:12px}
+.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack > * + *{margin-top:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#11162b;border:1px solid var(--line);color:#e7e9ff;font-size:12px;font-weight:700}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.primary,.ghost,.soft{cursor:pointer;border-radius:16px;transition:.18s transform,.18s opacity,.18s background,.18s border-color}
+.primary{background:linear-gradient(135deg,#c4b0ff,#7b92ff);color:#0f1327;font-weight:900;padding:15px 18px;box-shadow:0 10px 24px rgba(124,143,255,.18)}
+.primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.ghost{background:#13172d;border:1px solid var(--line);padding:12px 15px;color:#f1f3ff}
+.soft{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);padding:8px 12px}
+.full{width:100%}
+.primary:hover,.ghost:hover,.soft:hover{transform:translateY(-1px)}
+.game-grid{display:grid;grid-template-columns:1fr;gap:18px}
+.game-card{width:100%;text-align:left;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:24px;padding:0;overflow:hidden;box-shadow:var(--shadow);cursor:pointer}
+.game-card-inner{padding:16px}
+.game-banner{position:relative;height:138px;border-bottom:1px solid rgba(255,255,255,.08);overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2))}
+.game-banner::before,.game-banner::after{content:"";position:absolute;border-radius:999px;filter:blur(4px);opacity:.55}
+.game-banner::before{width:120px;height:120px;right:-22px;top:-18px;background:rgba(255,255,255,.18)}
+.game-banner::after{width:84px;height:84px;left:-10px;bottom:-24px;background:rgba(255,255,255,.12)}
+.banner-orb{position:absolute;border-radius:999px;background:rgba(255,255,255,.15)}
+.banner-orb.a{width:42px;height:42px;left:16px;top:18px}
+.banner-orb.b{width:30px;height:30px;right:94px;bottom:22px}
+.banner-symbol{position:absolute;left:16px;bottom:12px;font-size:52px;line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.22))}
+.banner-mini{position:absolute;right:14px;top:14px;padding:7px 9px;border-radius:999px;background:rgba(9,11,21,.3);backdrop-filter:blur(8px);font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.banner-title{position:absolute;right:14px;bottom:13px;max-width:55%;text-align:right;font-size:13px;font-weight:700;color:rgba(255,255,255,.9)}
+.game-card h3{font-size:19px;letter-spacing:-.4px;margin:0 0 4px}
+.game-card p{margin:0;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.meta .pill{padding:6px 10px}
+.summary-panel{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.summary-panel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.summary-card{background:#12162b;border:1px solid var(--line);border-radius:18px;padding:14px}
+.detail-hero{overflow:hidden;padding:0}
+.detail-copy{padding:18px}
+.steps{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:flex-start;background:#11162a;border:1px solid var(--line);padding:12px;border-radius:16px}
+.step-no{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#c4b0ff,#7890ff);color:#0d1020;font-weight:900}
+.label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.player{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.06)}
+.player:first-of-type{border-top:0}
+.avatar{width:36px;height:36px;border-radius:14px;background:linear-gradient(135deg,#5e73ff,#c3a3ff);display:grid;place-items:center;font-weight:900;color:#0f1326;flex:0 0 auto}
+.check{accent-color:#b59cff;transform:scale(1.18)}
+input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#0f1325;color:var(--text)}
+input[type=text]::placeholder{color:#7981ab}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--muted);text-align:center;background:#111529}
+.info-list{display:grid;gap:12px}
+.info-box{background:#11162a;border:1px solid var(--line);border-radius:18px;padding:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(10,13,26,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;z-index:30}
+.bottom-nav button{padding:10px 6px;border-radius:16px;background:transparent;font-size:12px;color:#c9cdee}
+.bottom-nav button span{display:block;font-size:19px;margin-bottom:4px}
+.bottom-nav button.active{background:#161b32;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#f0f2ff;color:#14182b;padding:12px 16px;border-radius:14px;font-weight:800;box-shadow:var(--shadow);z-index:50;max-width:calc(100vw - 32px)}
+.divider{height:1px;background:rgba(255,255,255,.07);margin:18px 0}
+.kicker{font-size:14px;color:#d8ddff}
+</style>
+</head>
+<body>
+<main>
+  <section id="app"></section>
+</main>
+<nav class="bottom-nav" id="nav" aria-label="Main"></nav>
+<script>
+const GAMES=[
+  {title:'Impostor',tagline:'Trust no one',emoji:'🕵️',players:[3,20],duration:'10–20 min',category:'Social Deduction',palette:['#3f275f','#0f1e45'],art:'Hidden role',description:'One player is the Impostor and does not know the secret word. Everyone gives clues, then debates and votes.',how:['A secret word is shown to all regular players.','The Impostor sees only the role, not the word.','Players take turns giving one clue each.','Discuss, accuse and vote.','If discovered, the Impostor may still try to guess the word.']},
+  {title:'Taboo',tagline:'Forbidden words',emoji:'💬',players:[4,20],duration:'15–25 min',category:'Word Guessing',palette:['#5b294c','#281534'],art:'Describe it without saying it',description:'Describe the main word without using the forbidden words on the card. Great for teams and fast rounds.',how:['Split into teams.','One player describes the target word.','Forbidden words cannot be used.','Correct answers score points before time runs out.','Switch describer and continue with the next team.']},
+  {title:'Bluff Trivia',tagline:'Make it believable',emoji:'🧠',players:[3,20],duration:'15–30 min',category:'Bluffing',palette:['#1b5a51','#102632'],art:'Fake answers welcome',description:'Everyone writes a believable fake answer to a strange question. Then you try to spot the real one.',how:['Read the trivia question.','Each player secretly writes a fake answer.','The app mixes the real answer with the fake ones.','Everyone votes for the answer they think is correct.','Score for fooling others and for finding the truth.']},
+  {title:'5 Second Challenge',tagline:'Think fast',emoji:'⏱️',players:[2,20],duration:'5–15 min',category:'Speed Game',palette:['#6d3e1b','#2c1320'],art:'Beat the countdown',description:'Say three valid answers before the countdown ends. Fast, silly and chaotic.',how:['A prompt appears on screen.','The active player has only a few seconds.','They must name the requested number of items.','The group judges whether the answers count.','Continue to the next player immediately.']},
+  {title:'Most Likely To',tagline:'Expose your friends',emoji:'👥',players:[3,20],duration:'10–20 min',category:'Social Voting',palette:['#274d74','#16233f'],art:'Vote for the friend that fits',description:'Vote for the person most likely to do the ridiculous thing shown on screen.',how:['Read the “Most Likely To...” prompt aloud.','Everyone chooses a player.','Reveal votes together or discuss openly.','Optionally give points for receiving the most votes.','Move on to the next prompt.']},
+  {title:'Charades',tagline:'Act it out',emoji:'🎭',players:[4,20],duration:'15–30 min',category:'Performance',palette:['#765d21','#34251b'],art:'No words, only actions',description:'Act out the clue without speaking while your team tries to guess.',how:['Split into teams if desired.','The performer sees the hidden clue.','Act it out without using words.','Team guesses before the timer ends.','Then the turn passes to the next player or team.']},
+  {title:'Categories',tagline:"Don't get stuck",emoji:'⚡',players:[2,20],duration:'10–20 min',category:'Quick Thinking',palette:['#456221','#182818'],art:'One category, many answers',description:'Take turns naming unique items from the same category until someone freezes or repeats.',how:['The app shows a category.','Players answer one by one in order.','No repeats and no long delays.','If you fail, you lose the round or a life.','Play until one winner remains or count points.']},
+  {title:'Would You Rather',tagline:'Choose wisely',emoji:'🔀',players:[2,20],duration:'10–20 min',category:'Discussion',palette:['#69306f','#241336'],art:'Impossible choices ahead',description:'Pick between two weird options and defend your choice. Perfect for debate and chaos.',how:['Read the dilemma out loud.','Each player chooses option A or B.','Reveal choices and argue your case.','Optionally predict what the majority will choose.','Keep going with a new question.']},
+  {title:'Wavelength',tagline:'Think alike',emoji:'🎯',players:[2,20],duration:'15–25 min',category:'Team Intuition',palette:['#1c5f6b','#151b39'],art:'Find the hidden position',description:'A clue giver sees a hidden spot between two opposites. The team tries to place the dial correctly.',how:['The app chooses two opposite ideas.','One clue giver sees the hidden target position.','They give one clue related to that exact spot.','Others place the dial where they think the target is.','Score based on how close the team gets.']},
+  {title:'Hot Seat',tagline:'How well do you know me?',emoji:'🔥',players:[3,20],duration:'10–20 min',category:'Prediction',palette:['#7f2b37','#2d121e'],art:'One player in the spotlight',description:'One player answers a question. Everyone else tries to predict what they will say.',how:['One player enters the Hot Seat.','A personal question appears on screen.','The Hot Seat player chooses an answer secretly or aloud.','Others guess what that answer will be.','Rotate the spotlight to the next player.']}
+];
+const KEY='party-collection-v1';
+const fresh=()=>({players:[],sessions:[],active:null,next:1});
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{db=fresh()}
+let page='games';
+let gameIndex=null;
+let selected=new Set();
+let noticeTimer;
+const app=document.querySelector('#app');
+const nav=document.querySelector('#nav');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const active=()=>db.sessions.find(s=>s.id===db.active);
+const currentGame=()=>gameIndex==null?null:GAMES[gameIndex];
+const name=id=>db.players.find(p=>p.id===id)?.name||'Unknown player';
+const date=d=>new Date(d).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(db));return true}
+  catch{toast('Storage unavailable. Changes may not survive closing the app.');return false}
+}
+function toast(text){
+  document.querySelector('.toast')?.remove();
+  const el=document.createElement('div');
+  el.className='toast';
+  el.setAttribute('role','status');
+  el.textContent=text;
+  document.body.append(el);
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>el.remove(),3000);
+}
+function go(next){page=next;render();window.scrollTo({top:0,behavior:'smooth'})}
+function badge(text){return `<span class="pill">${text}</span>`}
+function heading(kicker,title,desc){return `<div class="hero-intro"><div class="eyebrow">${kicker}</div><h1>${title}</h1><p class="muted">${desc}</p></div>`}
+function gameBanner(g,large=false){
+  const style=`--g1:${g.palette[0]};--g2:${g.palette[1]}`;
+  return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div></div>`
+}
+function addForm(){
+  return `<form id="add" class="row wrap" style="margin-top:12px"><input class="grow" type="text" name="name" maxlength="40" placeholder="Add a new challenger" aria-label="Add a new challenger" required><button class="primary" type="submit">Add</button></form>`
+}
+function people(ids,selectable=false){
+  return ids.length?ids.map(id=>`<div class="player">${selectable?`<input type="checkbox" class="check" data-pick="${esc(id)}" aria-label="Select ${esc(name(id))}" ${selected.has(id)?'checked':''}>`:''}<div class="avatar">${esc(Array.from(name(id))[0]?.toUpperCase()||'?')}</div><div class="grow"><strong>${esc(name(id))}</strong>${page==='setup'&&selected.has(id)?'<div class="note">Included in this round</div>':''}</div>${page==='players'?`<button class="ghost" data-rename="${esc(id)}">Rename</button>`:''}</div>`).join(''):'<p class="empty">No challengers yet. Add your first player to begin.</p>';
+}
+function startSession(){
+  if(db.next>100){db.sessions=[];db.next=1}
+  const s={id:uid(),number:db.next++,started:new Date().toISOString(),players:[],games:[]};
+  db.sessions.push(s);
+  db.active=s.id;
+  return s;
+}
+function renderNav(){
+  const items=[['games','🎮','Games'],['players','👥','Players'],['sessions','🗓','Sessions'],['settings','⚙️','Settings']];
+  nav.innerHTML=items.map(([key,icon,label])=>`<button data-go="${key}" class="${page===key || (key==='games' && (page==='detail'||page==='setup'))?'active':''}"><span>${icon}</span>${label}</button>`).join('');
+}
+function renderGames(){
+  const s=active();
+  app.innerHTML=
+    heading('THE PARTY STARTS HERE','Party Collection','Good company. Questionable decisions.')+
+    `<div class="panel row between"><div class="row grow"><div class="avatar">🎉</div><div class="grow"><strong>${s?`Session ${s.number} in progress`:'Ready for a new party?'}</strong><p class="note">${s?`${s.players.length} challengers · ${s.games.length} game setups saved`:'Pick a game and explore how it works before you start.'}</p></div></div>${s?'<button class="ghost" data-go="sessions">View</button>':''}</div>`+
+    `<h2>Choose your game ${badge('10 games')}</h2><div class="game-grid">`+
+    GAMES.map((g,i)=>`<button class="game-card" data-game="${i}">${gameBanner(g)}<div class="game-card-inner"><h3>${esc(g.title)}</h3><p>${esc(g.tagline)}</p><div class="meta">${badge(`${g.players[0]}–${g.players[1]} players`)}${badge(g.duration)}${badge(g.category)}</div></div></button>`).join('')+
+    `</div><p class="note" style="margin-top:16px">These banners are layout placeholders for now. We can replace them later with final AI-generated artwork for each game.</p>`;
+}
+function renderDetail(){
+  const g=currentGame();
+  if(!g){go('games');return}
+  app.innerHTML=
+    `<button class="ghost" data-go="games">← Back to games</button>`+
+    `<div class="panel detail-hero" style="margin-top:16px">${gameBanner(g,true)}<div class="detail-copy">`+
+      `<div class="eyebrow">${esc(g.category)}</div><h1 style="margin-top:6px">${esc(g.title)}</h1><p class="kicker">${esc(g.tagline)}</p>`+
+      `<div class="badge-row">${badge(`${g.players[0]}–${g.players[1]} players`)}${badge(g.duration)}${badge('How to play included')}</div>`+
+      `<div class="divider"></div>`+
+      `<div class="summary-panel"><div class="summary-card"><div class="label">Game vibe</div><strong>${esc(g.art)}</strong></div><div class="summary-card"><div class="label">Best for</div><strong>${esc(g.category)}</strong></div><div class="summary-card"><div class="label">Session length</div><strong>${esc(g.duration)}</strong></div></div>`+
+    `</div></div>`+
+    `<div class="panel"><h2 style="margin-top:0">What is this game?</h2><p>${esc(g.description)}</p></div>`+
+    `<div class="panel"><div class="row between wrap"><h2 style="margin:0">How to play</h2>${badge(`${g.how.length} steps`)}</div><ol class="steps" style="margin-top:14px">${g.how.map((step,i)=>`<li><div class="step-no">${i+1}</div><div>${esc(step)}</div></li>`).join('')}</ol></div>`+
+    `<div class="panel"><div class="row between wrap"><div><h2 style="margin:0">Ready to set it up?</h2><p class="note">Choose which challengers are in this round.</p></div><button class="primary" data-setup="1">Set up ${esc(g.title)}</button></div></div>`;
+}
+function renderSetup(){
+  const g=currentGame();
+  if(!g){go('games');return}
+  const s=active();
+  app.innerHTML=
+    `<button class="ghost" data-go="detail">← Back to game info</button>`+
+    `<div style="margin-top:18px">${heading('GAME SETUP',g.title,`${g.players[0]}–${g.players[1]} players · ${g.tagline}`)}</div>`+
+    `<div class="panel">`+
+      `<div class="row between wrap"><div><strong>Who's playing?</strong><p class="note">Pick from your saved challengers or add someone new.</p></div><span class="pill" id="count">${selected.size} selected</span></div>`+
+      `<div class="toolbar" style="margin-top:12px"><button class="ghost" id="all">Select all</button><button class="ghost" id="none">Clear</button></div>`+
+      `<div style="margin-top:8px">${people(db.players.map(p=>p.id),true)}</div>`+
+      `${addForm()}`+
+    `</div>`+
+    `<div class="panel tight info-box"><div class="row between wrap"><div><strong>Player requirement</strong><p class="note">This game works best with ${g.players[0]}–${g.players[1]} players.</p></div>${badge(`${g.players[0]} min`)}</div></div>`+
+    `<button id="start" class="primary full" ${selected.size<g.players[0]||selected.size>g.players[1]?'disabled':''}>${s?`Add ${g.title} to Session ${s.number}`:'Start new session with '+g.title}</button>`+
+    `<p class="note">Gameplay logic is still not implemented. This build focuses on setup flow, saved challengers and session structure.</p>`;
+}
+function renderPlayers(){
+  app.innerHTML=
+    heading('THE CREW','Challengers','Your saved player library for every future party.')+
+    `<div class="panel">${addForm()}<div style="margin-top:8px">${people(db.players.map(p=>p.id))}</div></div>`+
+    `<p class="note">Saved challengers remain available even when old sessions are cleared after the 100-session cycle.</p>`;
+}
+function renderSessions(){
+  const s=active();
+  const previous=db.sessions.filter(x=>x.id!==db.active).slice().reverse();
+  app.innerHTML=
+    heading('PARTY HISTORY','Sessions','Up to 100 sessions per cycle.')+
+    (s?`<div class="panel"><div class="row between wrap"><div><strong>Session ${s.number} · Active</strong><p class="note">${esc(date(s.started))}</p></div>${badge(`${s.players.length} players`)}</div><div class="badge-row">${s.players.map(id=>badge(esc(name(id)))).join('')}</div><h2>Games in this session</h2>${s.games.length?s.games.map(g=>`<div class="info-box" style="margin-top:10px"><strong>${esc(g.name)}</strong><p class="note">${g.players.map(id=>esc(name(id))).join(', ')} · ${date(g.at)} · Setup saved</p></div>`).join(''):'<p class="empty">No game setups saved yet.</p>'}<button id="end" class="primary full" style="margin-top:16px">End session</button></div>`:'')+
+    `<h2>Previous sessions</h2>`+
+    (previous.length?previous.map(s=>`<div class="panel"><div class="row between wrap"><strong>Session ${s.number}</strong>${badge(`${s.games.length} games`)}</div><p class="note">${esc(date(s.started))} · ${s.players.length} players</p><p>${s.games.map(g=>esc(g.name)).join(' · ')||'No games recorded'}</p></div>`).join(''):'<p class="empty">No completed sessions yet.</p>')+
+    `<p class="note">${db.sessions.length}/100 sessions stored. When you start a new session after Session 100, session history resets to Session 1. Saved challengers stay intact.</p>`;
+}
+function renderSettings(){
+  app.innerHTML=
+    heading('APP INFO','Settings','UI Prototype · v0.2')+
+    `<div class="info-list">`+
+      `<div class="info-box"><strong>Current focus</strong><p class="note">This build improves navigation, larger game cards and per-game instructions. Final generated artwork has not been added yet.</p></div>`+
+      `<div class="info-box"><strong>Local storage</strong><p class="note">No account, no export and no cloud sync. Data stays on this browser or installed web app. Clearing website data may remove it.</p></div>`+
+      `<div class="info-box"><strong>Install on iPhone</strong><p class="note">Open the HTTPS link in Safari, tap Share, then Add to Home Screen. Offline should work after the app caches its files.</p></div>`+
+      `<div class="info-box"><strong>Session policy</strong><p class="note">After Session 100 is completed, the next new session resets the session history. Saved challengers remain in the local database.</p></div>`+
+      `<div class="info-box"><strong>Language</strong><p class="note">This prototype remains in English for now. Greek localization is still planned.</p></div>`+
+    `</div>`;
+}
+function render(){
+  renderNav();
+  if(page==='games')renderGames();
+  else if(page==='detail')renderDetail();
+  else if(page==='setup')renderSetup();
+  else if(page==='players')renderPlayers();
+  else if(page==='sessions')renderSessions();
+  else renderSettings();
+}
+function updateSetupCount(){
+  const g=currentGame();
+  const c=document.querySelector('#count');
+  if(c)c.textContent=selected.size+' selected';
+  const b=document.querySelector('#start');
+  if(b&&g)b.disabled=selected.size<g.players[0]||selected.size>g.players[1];
+}
+function prepareSetup(){
+  const s=active();
+  selected=new Set(s?.lastPlayers||s?.players||db.players.map(p=>p.id));
+  go('setup');
+}
+function addPlayer(rawName){
+  const n=rawName.trim();
+  if(!n||n.length>40)return false;
+  if(db.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){toast('That challenger already exists.');return false}
+  const p={id:uid(),name:n};
+  db.players.push(p);
+  if(page==='setup')selected.add(p.id);
+  save();
+  render();
+  toast('Challenger added.');
+  return true;
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.dataset.go){
+    if(b.dataset.go==='detail'&&gameIndex==null){go('games');return}
+    go(b.dataset.go);return;
+  }
+  if(b.dataset.game!==undefined){gameIndex=Number(b.dataset.game);go('detail');return}
+  if(b.dataset.setup){prepareSetup();return}
+  if(b.id==='all'){selected=new Set(db.players.map(p=>p.id));render();return}
+  if(b.id==='none'){selected.clear();render();return}
+  if(b.dataset.rename){
+    const p=db.players.find(p=>p.id===b.dataset.rename);
+    const n=prompt('Rename challenger',p.name)?.trim();
+    if(n&&n.length<=40&&!db.players.some(q=>q.id!==p.id&&q.name.toLowerCase()===n.toLowerCase())){p.name=n;save();render()}
+    else if(n)toast('Choose a unique name, up to 40 characters.');
+    return;
+  }
+  if(b.id==='start'){
+    const g=currentGame();
+    if(!g||selected.size<g.players[0]||selected.size>g.players[1])return;
+    let s=active();
+    if(!s)s=startSession();
+    s.lastPlayers=[...selected];
+    s.players=[...new Set([...s.players,...selected])];
+    s.games.push({name:g.title,players:[...selected],at:new Date().toISOString()});
+    save();
+    go('sessions');
+    toast('Game setup saved — gameplay comes in later builds.');
+    return;
+  }
+  if(b.id==='end'&&active()&&confirm('End this party session?')){
+    active().ended=new Date().toISOString();
+    db.active=null;
+    save();
+    render();
+    toast('Session ended.');
+  }
+});
+
+document.addEventListener('change',e=>{
+  const i=e.target;
+  if(i.dataset.pick){i.checked?selected.add(i.dataset.pick):selected.delete(i.dataset.pick);updateSetupCount()}
+});
+
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='add')return;
+  e.preventDefault();
+  const value=new FormData(e.target).get('name')||'';
+  addPlayer(String(value));
+});
+
+render();
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
