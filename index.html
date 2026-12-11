@@ -155,7 +155,7 @@ function gameBanner(g,large=false){
   const style=`--g1:${g.palette[0]};--g2:${g.palette[1]}`;
   const slug=g.title.toLowerCase().replace(/ /g,'-');
   const ready=['impostor','taboo','bluff-trivia','5-second-challenge','most-likely-to','charades'].includes(slug);
-  return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div>${ready?`<img class="game-art" src="./artwork/${slug}.webp" alt="" onerror="this.remove()" decoding="async">`:''}</div>`
+  return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div>${ready?`<img class="game-art" src="./${slug}.webp" alt="" onerror="this.remove()" decoding="async">`:''}</div>`
 }
 function addForm(){
   return `<form id="add" class="row wrap" style="margin-top:12px"><input class="grow" type="text" name="name" maxlength="40" placeholder="Add a new challenger" aria-label="Add a new challenger" required><button class="primary" type="submit">Add</button></form>`
