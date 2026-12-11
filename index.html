@@ -154,7 +154,7 @@ function heading(kicker,title,desc){return `<div class="hero-intro"><div class="
 function gameBanner(g,large=false){
   const style=`--g1:${g.palette[0]};--g2:${g.palette[1]}`;
   const slug=g.title.toLowerCase().replace(/ /g,'-');
-  const ready=['impostor','taboo','bluff-trivia','5-second-challenge','most-likely-to','charades'].includes(slug);
+  const ready=['impostor','taboo','bluff-trivia','5-second-challenge','most-likely-to','charades','categories','would-you-rather','wavelength','hot-seat'].includes(slug);
   return `<div class="game-banner" style="${style}"><span class="banner-orb a"></span><span class="banner-orb b"></span><div class="banner-mini">${esc(g.category)}</div><div class="banner-symbol">${g.emoji}</div><div class="banner-title">${esc(g.art)}</div>${ready?`<img class="game-art" src="./${slug}.webp" alt="" onerror="this.remove()" decoding="async">`:''}</div>`
 }
 function addForm(){
@@ -233,7 +233,7 @@ function renderSessions(){
 }
 function renderSettings(){
   app.innerHTML=
-    heading('APP INFO','Settings','Artwork preview · v0.3')+
+    heading('APP INFO','Settings','Artwork collection · v0.3.1')+
     `<div class="info-list">`+
       `<div class="info-box"><strong>Current focus</strong><p class="note">This build improves navigation, larger game cards and per-game instructions. Artwork support is enabled; missing images use the original banners.</p></div>`+
       `<div class="info-box"><strong>Local storage</strong><p class="note">No account, no export and no cloud sync. Data stays on this browser or installed web app. Clearing website data may remove it.</p></div>`+
